@@ -1,6 +1,6 @@
 # symfony_data_sync
 
-Version: 3.1.7
+Version: 3.1.8
 
 Reconciles local Doctrine entities with external data sources: definitions, adapters, links, matching, plans and dry runs
 
