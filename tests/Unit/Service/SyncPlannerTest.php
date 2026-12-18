@@ -22,9 +22,9 @@ use Wexample\SymfonyDataSync\Enum\PredicateOperator;
 use Wexample\SymfonyDataSync\Enum\SyncOperation;
 use Wexample\SymfonyDataSync\Enum\SyncSide;
 use Wexample\SymfonyDataSync\Helper\SyncValueHelper;
+use Wexample\SymfonyDataSync\Interface\PartiallyReadRemoteAdapterInterface;
 use Wexample\SymfonyDataSync\Service\Matcher;
 use Wexample\SymfonyDataSync\Service\SyncPlanner;
-use Wexample\SymfonyDataSync\Interface\PartiallyReadRemoteAdapterInterface;
 use Wexample\SymfonyDataSync\Testing\InMemoryLinkStore;
 use Wexample\SymfonyDataSync\Testing\InMemoryLocalStore;
 use Wexample\SymfonyDataSync\Testing\InMemoryRemoteAdapter;
@@ -84,7 +84,7 @@ class SyncPlannerTest extends TestCase
     public function testALinkWhoseRemoteWasLeftUnreadIsLeftAsItStands(): void
     {
         $this->links->seed('users', new LinkRecord('u1', 'unread'));
-        $adapter = new class extends InMemoryRemoteAdapter implements PartiallyReadRemoteAdapterInterface {
+        $adapter = new class () extends InMemoryRemoteAdapter implements PartiallyReadRemoteAdapterInterface {
             public function isUnread(string $id): bool
             {
                 return 'unread' === $id;
