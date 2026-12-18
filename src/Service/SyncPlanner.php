@@ -169,6 +169,9 @@ class SyncPlanner
 
         $diffs = [];
         foreach ($definition->fields as $mapping) {
+            if ($mapping->onCreate) {
+                continue;
+            }
             $localValue = $local->get($mapping->localField);
             $remoteValue = $remote->get($mapping->remoteField);
 

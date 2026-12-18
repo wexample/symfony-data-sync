@@ -68,7 +68,7 @@ class Configuration implements ConfigurationInterface
         $definition
             ->children()
                 ->arrayNode('fields')
-                    ->info('Local field => remote field, or => { remote, direction }.')
+                    ->info('Local field => remote field, or => { remote, direction, on_create }.')
                     ->useAttributeAsKey('local')
                     ->arrayPrototype()
                         ->beforeNormalization()
@@ -78,6 +78,7 @@ class Configuration implements ConfigurationInterface
                         ->children()
                             ->scalarNode('remote')->isRequired()->end()
                             ->enumNode('direction')->values($this->values(FieldDirection::cases()))->defaultValue(FieldDirection::LocalToRemote->value)->end()
+                            ->booleanNode('on_create')->info('Only given when an item is created from the other side\'s, never compared after.')->defaultFalse()->end()
                         ->end()
                     ->end()
                 ->end()

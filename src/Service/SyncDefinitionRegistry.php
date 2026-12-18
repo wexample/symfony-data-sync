@@ -98,7 +98,7 @@ class SyncDefinitionRegistry
                 : $this->doctrineLinkStore,
             matchRules: array_map($this->buildRule(...), $config['match']),
             fields: array_map(
-                static fn (string $local, array $field): FieldMapping => new FieldMapping($local, $field['remote'], FieldDirection::from($field['direction'])),
+                static fn (string $local, array $field): FieldMapping => new FieldMapping($local, $field['remote'], FieldDirection::from($field['direction']), $field['on_create']),
                 array_keys($config['fields']),
                 $config['fields'],
             ),

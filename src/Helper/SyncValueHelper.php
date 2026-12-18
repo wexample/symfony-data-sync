@@ -24,6 +24,10 @@ final class SyncValueHelper
     {
         $values = [];
         foreach ($mappings as $mapping) {
+            // Given once, at creation: not what a pair agrees on after.
+            if ($mapping->onCreate) {
+                continue;
+            }
             $values[$mapping->localField] = self::canonical($fields[$remote ? $mapping->remoteField : $mapping->localField] ?? null);
         }
 

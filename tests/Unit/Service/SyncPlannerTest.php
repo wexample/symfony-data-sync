@@ -114,6 +114,18 @@ class SyncPlannerTest extends TestCase
         $this->assertCount(1, $plan->only([SyncOperation::UpToDate])->relations);
     }
 
+    public function testAFieldGivenOnCreateIsNotComparedAfter(): void
+    {
+        $this->links->seed('users', new LinkRecord('u1', 'r1'));
+        $plan = $this->plan(
+            new InMemoryRemoteAdapter(['r1' => ['username' => 'ada', 'email' => 'drifted@example.test']]),
+            emailDirection: FieldDirection::RemoteToLocal,
+            emailOnCreate: true,
+        );
+
+        $this->assertOperations([SyncOperation::UpToDate], $plan);
+    }
+
     public function testALocalOwnedFieldIsPushed(): void
     {
         $this->links->seed('users', new LinkRecord('u1', 'r1'));
@@ -253,6 +265,7 @@ class SyncPlannerTest extends TestCase
         InMemoryRemoteAdapter $adapter,
         string $key = 'users',
         FieldDirection $emailDirection = FieldDirection::LocalToRemote,
+        bool $emailOnCreate = false,
         OrphanLocalPolicy $orphanLocal = OrphanLocalPolicy::Report,
         OrphanRemotePolicy $orphanRemote = OrphanRemotePolicy::Report,
         ExcludedLocalPolicy $excludedLocal = ExcludedLocalPolicy::Ignore,
@@ -270,7 +283,7 @@ class SyncPlannerTest extends TestCase
             ],
             fields: [
                 new FieldMapping('username', 'username'),
-                new FieldMapping('email', 'email', $emailDirection),
+                new FieldMapping('email', 'email', $emailDirection, $emailOnCreate),
             ],
             localExclude: [new Predicate('enabled', PredicateOperator::Equals, false)],
             remoteExclude: [
