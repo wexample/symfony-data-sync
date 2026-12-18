@@ -19,15 +19,18 @@ use Wexample\SymfonyDataSync\Enum\SyncOperation;
 use Wexample\SymfonyDataSync\Enum\SyncSide;
 use Wexample\SymfonyDataSync\Helper\SyncValueHelper;
 use Wexample\SymfonyDataSync\Interface\DisablableRemoteAdapterInterface;
+use Wexample\SymfonyDataSync\Interface\PartiallyReadRemoteAdapterInterface;
 use Wexample\SymfonyDataSync\Interface\SearchableRemoteAdapterInterface;
 
 /**
  * Decides, without writing anything, what a run would do.
  *
  * Pass 1 walks the stored links: gone or duplicated ones are unlinked, valid
- * pairs are compared field by field. Pass 2 hands what is left unlinked to the
- * matcher, then to the orphan policies. An item unlinked in this run is not
- * matched again in the same run: the next run links it, one change at a time.
+ * pairs are compared field by field; one whose remote was left unread
+ * (PartiallyReadRemoteAdapterInterface) is left as it stands. Pass 2 hands
+ * what is left unlinked to the matcher, then to the orphan policies. An item
+ * unlinked in this run is not matched again in the same run: the next run
+ * links it, one change at a time.
  */
 class SyncPlanner
 {
@@ -71,6 +74,8 @@ class SyncPlanner
 
             if (isset($claimedLocals[$link->localId]) || isset($claimedRemotes[$link->remoteId])) {
                 $relations[] = new SyncRelation($definition->key, SyncOperation::LocalUnlink, 'Duplicate link: an older one is kept.', $local, $remote, $link);
+            } elseif (! $remote && $definition->adapter instanceof PartiallyReadRemoteAdapterInterface && $definition->adapter->isUnread($link->remoteId)) {
+                // Not read this run, not gone: left as it stands.
             } elseif (! $remote) {
                 $relations[] = new SyncRelation($definition->key, SyncOperation::LocalUnlink, 'The remote item is gone.', $local, null, $link);
             } elseif (! $local) {

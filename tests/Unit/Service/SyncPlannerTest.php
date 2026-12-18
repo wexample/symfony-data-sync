@@ -24,6 +24,7 @@ use Wexample\SymfonyDataSync\Enum\SyncSide;
 use Wexample\SymfonyDataSync\Helper\SyncValueHelper;
 use Wexample\SymfonyDataSync\Service\Matcher;
 use Wexample\SymfonyDataSync\Service\SyncPlanner;
+use Wexample\SymfonyDataSync\Interface\PartiallyReadRemoteAdapterInterface;
 use Wexample\SymfonyDataSync\Testing\InMemoryLinkStore;
 use Wexample\SymfonyDataSync\Testing\InMemoryLocalStore;
 use Wexample\SymfonyDataSync\Testing\InMemoryRemoteAdapter;
@@ -78,6 +79,20 @@ class SyncPlannerTest extends TestCase
 
         $this->assertOperations([SyncOperation::LocalUnlink, SyncOperation::Unmatched], $plan);
         $this->assertSame('The remote item is gone.', $plan->relations[0]->reason);
+    }
+
+    public function testALinkWhoseRemoteWasLeftUnreadIsLeftAsItStands(): void
+    {
+        $this->links->seed('users', new LinkRecord('u1', 'unread'));
+        $adapter = new class extends InMemoryRemoteAdapter implements PartiallyReadRemoteAdapterInterface {
+            public function isUnread(string $id): bool
+            {
+                return 'unread' === $id;
+            }
+        };
+
+        // Neither unlinked nor matched again: the local waits for a run that reads it.
+        $this->assertSame([], $this->plan($adapter)->relations);
     }
 
     public function testDuplicateLinksKeepTheOldestOnly(): void
