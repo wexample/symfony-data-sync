@@ -32,7 +32,16 @@ class DoctrineLocalStore implements LocalStoreInterface
 
     public function find(SyncDefinition $definition, string $id): ?LocalItem
     {
-        $entity = $this->entityManager->find($definition->localClass, $id);
+        if ([] === $definition->localFilter) {
+            $entity = $this->entityManager->find($definition->localClass, $id);
+        } else {
+            // What the definition covers, as list() answers it: an entity
+            // its filter leaves out — another organization's — is not found
+            // for being named by its id.
+            $entity = $this->entityManager->getRepository($definition->localClass)->findOneBy($definition->localFilter + [
+                $this->entityManager->getClassMetadata($definition->localClass)->getSingleIdentifierFieldName() => $id,
+            ]);
+        }
 
         return $entity ? $this->toItem($definition, $entity) : null;
     }
