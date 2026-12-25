@@ -108,6 +108,14 @@ class SyncExecutor
 
             case SyncOperation::LocalUpdate:
             case SyncOperation::RemoteUpdate:
+                // Edited since the plan was made: its values are no longer
+                // the entity's. Written, the remote would get the older one
+                // while the link said both agree on the newer — which the
+                // next run would then pull back over the edit.
+                if (SyncValueHelper::hash($definition->fields, $local->fields, false) !== SyncValueHelper::hash($definition->fields, $relation->local->fields, false)) {
+                    return new RelationOutcome($relation, SyncOutcome::Skipped, 'The local entity changed since the plan.');
+                }
+
                 $pushed = [];
                 foreach ($relation->getDiffsFor(SyncSide::Remote) as $diff) {
                     $pushed[$diff->remoteField] = $diff->localValue;

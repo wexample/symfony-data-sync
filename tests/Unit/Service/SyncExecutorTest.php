@@ -17,6 +17,7 @@ use Wexample\SymfonyDataSync\Enum\OrphanRemotePolicy;
 use Wexample\SymfonyDataSync\Enum\SyncOperation;
 use Wexample\SymfonyDataSync\Enum\SyncOutcome;
 use Wexample\SymfonyDataSync\Event\PostOperationEvent;
+use Wexample\SymfonyDataSync\Helper\SyncValueHelper;
 use Wexample\SymfonyDataSync\Service\Matcher;
 use Wexample\SymfonyDataSync\Service\SyncExecutor;
 use Wexample\SymfonyDataSync\Service\SyncPlanner;
@@ -166,6 +167,35 @@ class SyncExecutorTest extends TestCase
         $report = (new SyncExecutor())->execute($plan, ['users' => $definition]);
 
         $this->assertSame(SyncOutcome::Skipped, $report->outcomes[0]->outcome);
+    }
+
+    public function testAnEntityEditedSinceThePlanIsLeftToTheNextRun(): void
+    {
+        // Both sides agreed on `old_name`; the application renamed the user
+        // since, which a plan is about to push.
+        $fields = [new FieldMapping('username', 'username', FieldDirection::Both), new FieldMapping('email', 'email')];
+        $this->remote->items = ['r1' => ['username' => 'old_name', 'email' => 'ada@example.test']];
+        $this->links->seed('users', new LinkRecord('u1', 'r1', SyncValueHelper::hash($fields, $this->remote->items['r1'], true)));
+        $definition = new SyncDefinition('users', stdClass::class, $this->remote, $this->locals, $this->links, fields: $fields);
+        $planner = new SyncPlanner(new Matcher());
+        $plan = $planner->plan($definition);
+
+        // Renamed again before the plan runs: what it would push is no
+        // longer what the entity holds.
+        $this->locals->entities['u1']->username = 'countess';
+
+        $report = (new SyncExecutor())->execute($plan, ['users' => $definition]);
+
+        $this->assertSame(SyncOutcome::Skipped, $report->outcomes[0]->outcome);
+        $this->assertSame('old_name', $this->remote->items['r1']['username']);
+
+        // The next run pushes the name of now, and the one after finds
+        // nothing to pull back over it.
+        (new SyncExecutor())->execute($planner->plan($definition), ['users' => $definition]);
+        (new SyncExecutor())->execute($planner->plan($definition), ['users' => $definition]);
+
+        $this->assertSame('countess', $this->remote->items['r1']['username']);
+        $this->assertSame('countess', $this->locals->entities['u1']->username);
     }
 
     public function testEveryOperationIsAnnounced(): void
