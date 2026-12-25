@@ -51,10 +51,6 @@ class SyncRunner
             $plan = $this->planner->planAll(array_values($definitions));
         }
 
-        if (! $all) {
-            $plan = $plan->withoutUpToDate();
-        }
-
         if (null !== $only) {
             $plan = $plan->only($only);
         }
@@ -64,6 +60,18 @@ class SyncRunner
                 $plan->relations,
                 static fn (SyncRelation $relation): bool => $remoteId === ($relation->remote?->id ?? $relation->link?->remoteId)
             )));
+        }
+
+        if (! $all) {
+            // Left out of what is reported, not of what is recorded: a pair
+            // met in agreement is handed to the executor first, which stores
+            // what both sides agree on. Without it the first change of one
+            // side cannot be told from a change of both.
+            if (! $dryRun) {
+                $this->executor->execute($plan->only([SyncOperation::UpToDate]), $definitions);
+            }
+
+            $plan = $plan->withoutUpToDate();
         }
 
         return $this->executor->execute($plan, $definitions, $dryRun);

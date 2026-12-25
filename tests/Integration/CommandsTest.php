@@ -60,6 +60,24 @@ class CommandsTest extends KernelTestCase
         $this->assertSame([], json_decode($third->getDisplay(), true)['relations']);
     }
 
+    public function testAPairLinkedInAgreementThenChangedOnOneSideFollowsThatSide(): void
+    {
+        // Both sides agree from the start: linked by run 1, met up to date by
+        // run 2, which is when what they agree on is recorded.
+        $this->remote->items['r1']['mail'] = 'ada@example.test';
+        $this->command('data-sync:run', ['definition' => 'users']);
+        $this->command('data-sync:run', ['definition' => 'users']);
+
+        // Then the remote alone changes a field read both ways: its change
+        // is taken. `local_wins` settles a change of both sides, and would
+        // write the local value nobody touched back over it.
+        $this->remote->items['r1']['mail'] = 'ada.lovelace@example.test';
+        $this->command('data-sync:run', ['definition' => 'users']);
+
+        $this->assertSame('ada.lovelace@example.test', $this->remote->items['r1']['mail']);
+        $this->assertSame('ada.lovelace@example.test', $this->locals->entities['u1']->email);
+    }
+
     public function testOnlyKeepsExactOperations(): void
     {
         $tester = $this->command('data-sync:run', ['definition' => 'users', '--dry-run' => true, '--only' => 'remote_create', '--format' => 'json']);
